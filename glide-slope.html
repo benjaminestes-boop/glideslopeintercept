@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glide Slope: y = mx + b</title>
+<style>
+:root{
+  --ink:#13233a; --muted:#47586f; --line:#c3d6e6; --navy:#163a63; --navySoft:#e7eff8;
+  --red:#c1121f; --green:#13804a; --greenBg:#e0f3e8; --redBg:#fde6e6; --hintBg:#fff3cc; --hintInk:#5a4100; --infoBg:#e8f1fa;
+  --run:#1d4ed8; --rise:#b33c08; --amber:#f2a900;
+  --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --math:"Cambria Math",Cambria,"Times New Roman",Georgia,serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink);font-size:16px;line-height:1.45;background:linear-gradient(180deg,#9fd2f2 0%,#d9eefb 60%,#eef7fd 100%)}
+.app{max-width:900px;height:100%;margin:0 auto;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:6px 12px;padding:8px 14px;background:var(--navy);color:#fff;border-bottom:3px solid var(--amber)}
+header h1{font-size:1.25rem;margin:0;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 .math{font-weight:400;color:#ffe08a}
+.hinfo{font-weight:600;font-size:.9rem;white-space:nowrap}
+.hbtn{font:600 .88rem var(--sans);background:#fff;color:var(--navy);border:0;border-radius:20px;padding:.3em .85em;cursor:pointer}
+main{overflow-y:auto;overflow-x:hidden;padding:10px 14px 18px}
+footer{padding:6px 12px;text-align:center;font-size:.75rem;color:var(--muted);background:rgba(255,255,255,.9);border-top:1px solid var(--line)}
+.math{font-family:var(--math)}
+.math i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.78em;line-height:1.1;margin:0 .08em}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .15em}
+.key{color:var(--red);font-weight:700}
+p{margin:.35em 0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px rgba(242,169,0,.6)}
+.btn{font:700 1rem var(--sans);padding:.42em .95em;border-radius:10px;border:2px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn.fly{background:var(--amber);border-color:#b97f00;color:#1d1400;font-size:1.08rem}
+.btn[aria-pressed="true"]{background:var(--navySoft)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn:hover:not(:disabled){filter:brightness(.95)}
+
+.hero{background:rgba(255,255,255,.94);border-radius:14px;padding:14px 16px;margin-bottom:12px;border:2px solid var(--line)}
+.hero h2{font-size:1.5rem;margin:0 0 .3em}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.lvcard{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.lvcard:hover{border-color:var(--navy)}
+.lvnum{grid-row:span 3;width:2.2em;height:2.2em;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:1.15rem;display:grid;place-items:center}
+.lvcard.done .lvnum{background:var(--green)}
+.lvcard small{color:var(--muted)}
+.lvdone{color:var(--green);font-weight:700;font-size:.9rem}
+
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:4px}
+.top h2{font-size:1.2rem;margin:0}
+.count{font-weight:700;color:var(--navy);font-size:.95rem}
+.intro{font-size:.95rem;margin:0 0 6px}
+.gwrap{background:#fff;border-radius:12px;padding:4px;border:2px solid var(--line)}
+svg.graph{width:100%;height:auto;display:block;border-radius:8px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px}
+.eqin{display:flex;align-items:center;gap:5px;font-size:1.3rem}
+input.num{width:4.2em;font:1.05rem var(--sans);padding:.28em .3em;border:2px solid #8aa6c0;border-radius:8px;text-align:center;color:var(--ink);background:#fff}
+input.num[readonly]{background:#eef3f8;border-style:dashed}
+input.num.ok{border-color:var(--green);background:var(--greenBg)}
+input.num.no{border-color:var(--red);background:var(--redBg)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.now{font-size:.9rem;color:var(--muted);margin-top:4px;min-height:1.3em}
+.now .math{color:var(--ink);font-size:1.08rem}
+.fb{min-height:1.2em;margin:8px 0 0;border-radius:10px;font-size:.98rem}
+.fb.good,.fb.bad,.fb.hint,.fb.info{padding:.55em .8em}
+.fb.good{background:var(--greenBg);color:var(--green)}
+.fb.bad{background:var(--redBg);color:#8f0d17}
+.fb.hint{background:var(--hintBg);color:var(--hintInk)}
+.fb.info{background:var(--infoBg)}
+.fb .btn{margin-top:6px}
+.box{background:#fff;border:2px solid var(--run);border-radius:10px;padding:7px 11px;margin-top:8px;font-size:.93rem}
+.box.showme{border-color:var(--navy)}
+.box ol{margin:.25em 0;padding-left:1.25em}
+.box li{margin:.15em 0}
+.runc{color:var(--run)} .risec{color:var(--rise)}
+
+.graph .grid{stroke:#5f86a8;stroke-opacity:.28;stroke-width:1}
+.graph .grid5{stroke:#3f6a90;stroke-opacity:.5;stroke-width:1.2}
+.graph .axis{stroke:var(--ink);stroke-width:2}
+.graph .num{font:15px var(--sans);fill:#22324a;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.graph .lbl{font:700 14px var(--sans);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.confetti span{position:absolute;top:-20px;font-size:18px;animation:conf 1.8s ease-in forwards}
+@keyframes conf{to{transform:translateY(105vh) rotate(300deg)}}
+
+@media (max-width:700px),(max-height:700px){
+  body{font-size:14px}
+  header{padding:5px 10px}
+  header h1{font-size:1rem}
+  .hinfo{font-size:.8rem}
+  .hbtn{font-size:.8rem;padding:.25em .65em}
+  main{padding:6px 10px 14px}
+  footer{padding:4px 8px;font-size:.68rem}
+  .top h2{font-size:1.02rem}
+  .intro{font-size:.86rem;margin-bottom:4px}
+  .ctrl{padding:6px 8px;gap:6px 8px;margin-top:6px}
+  .eqin{font-size:1.1rem}
+  input.num{width:3.6em;font-size:.95rem}
+  .btn{font-size:.88rem;padding:.32em .65em}
+  .btn.fly{font-size:.98rem}
+  .fb,.box{font-size:.87rem}
+  .hero h2{font-size:1.25rem}
+}
+
+/* ================= fun theme ================= */
+body{background:linear-gradient(180deg,#4aa8e6 0%,#9fd8f6 50%,#e6f5fd 100%)}
+header{background:#0f1f36}
+.board{font-family:"Courier New",ui-monospace,monospace;letter-spacing:.08em;color:#ffc93c;font-weight:700;text-transform:uppercase;font-size:.85rem;background:#000;border:1px solid #2b3d58;border-radius:6px;padding:.15em .55em;white-space:nowrap}
+.hero{border:0;box-shadow:0 5px 0 rgba(15,31,54,.18)}
+.hero .wingsrow{font-size:1.05rem;font-weight:700;margin-top:6px}
+.levels{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.lvcard{grid-template-columns:auto 1fr auto;border:0;position:relative;overflow:hidden;padding:12px 12px 12px 20px;box-shadow:0 4px 0 rgba(15,31,54,.2)}
+.lvcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:repeating-linear-gradient(180deg,#f2a900 0 10px,#0f1f36 10px 20px)}
+.lvcard:hover{transform:translateY(-2px);box-shadow:0 6px 0 rgba(15,31,54,.25)}
+.lvnum{grid-row:auto;font-size:1.3rem}
+.pmain{display:flex;flex-direction:column;gap:1px}
+.pflt{font:700 .72rem "Courier New",monospace;letter-spacing:.08em;color:#6a7d96}
+.pmain strong{font-size:1.06rem}
+.rank{font-size:.85rem;font-weight:700;color:#8a5a00}
+.lvcard.done .rank{color:var(--green)}
+.stub{border-left:2px dashed #b9c9d9;padding-left:10px;text-align:center;font:700 .7rem "Courier New",monospace;color:#6a7d96}
+.stub b{display:block;font-size:1.5rem;color:var(--navy);font-family:var(--sans)}
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:4px}
+.strip h2{font-size:1.15rem;margin:0}
+.dots{display:inline-flex;gap:3px;font-size:1rem}
+.dots span{filter:grayscale(1);opacity:.35}
+.dots span.d{filter:none;opacity:1}
+.dots span.c{filter:none;opacity:1;outline:2px solid var(--navy);border-radius:50%}
+.streak{font-weight:800;color:#c2410c;font-size:.9rem}
+.clouds{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(40px)}}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff .9s ease-out forwards}
+@keyframes puff{from{transform:scale(.3);opacity:.9}to{transform:scale(2.4);opacity:0}}
+.ctrl{background:linear-gradient(180deg,#26385a,#152238);border:3px solid #0d1828;color:#e8eefc;box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 4px 0 rgba(15,31,54,.25)}
+.ctrl .math{color:#e8eefc}
+.gauge{display:flex;flex-direction:column;align-items:center;gap:2px;font:700 .64rem var(--sans);letter-spacing:.08em;color:#9fb3d6;text-transform:uppercase}
+.ctrl input.num{background:#06120a;color:#7dff9e;border:2px solid #3a5878;font-family:"Courier New",monospace;font-weight:700;font-size:1.15rem}
+.ctrl input.num::placeholder{color:#3f7a52}
+.ctrl input.num[readonly]{background:#0d1620;color:#a9dcb9;border-style:dashed}
+.ctrl input.num.ok{border-color:#4be08a;background:#06120a}
+.ctrl input.num.no{border-color:#ff6b6b;background:#1a0808;color:#ffb3b3}
+.btn.fly{background:linear-gradient(#ffd34d,#f29a00);border-color:#ffe08a;color:#2a1800;box-shadow:0 3px 0 #a35f00}
+.btn.fly:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #a35f00}
+.ctrl .btn.ghost{background:#2e4366;color:#e8eefc;border-color:#5a7aa8}
+.ctrl .btn[aria-pressed="true"]{background:#ffc93c;color:#1d1400;border-color:#ffe08a}
+.ctrl :focus-visible{outline-color:#ffc93c}
+.fb.good,.fb.bad,.fb.hint,.fb.info{border-radius:16px;border:2px solid currentColor;position:relative}
+.fb .tower{display:block;font:800 .74rem "Courier New",monospace;letter-spacing:.08em;opacity:.85;margin-bottom:2px}
+.brief{background:#fffbea;border:3px solid var(--amber);border-radius:14px;padding:8px 12px;margin-top:8px;box-shadow:0 4px 0 rgba(15,31,54,.18)}
+.bhead{font:800 .95rem "Courier New",monospace;letter-spacing:.06em;color:#7a4b00}
+.bhead span{font:600 .85rem var(--sans);letter-spacing:0;color:var(--muted);margin-left:6px}
+.brief ol{margin:.35em 0;padding-left:1.3em}
+.brief li{padding:.2em .45em;border-radius:6px;margin:.15em 0;border-left:4px solid transparent}
+.brief li.cur{background:#ffe9a8;border-left-color:#f29a00}
+.bbtns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bbtns .count{margin:0 4px}
+.badge{font-size:1.3rem;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.wing{display:inline-block;vertical-align:middle}
+.wing.off{opacity:.3;filter:grayscale(1)}
+@media (prefers-reduced-motion:reduce){.clouds,.puff{animation:none}.puff{opacity:0}}
+@media (max-width:700px),(max-height:700px){
+  .board{font-size:.72rem}
+  .strip h2{font-size:1rem}
+  .ctrl input.num{font-size:1rem}
+  .brief{padding:6px 9px}
+  .brief li{font-size:.88rem}
+  .bhead{font-size:.85rem}
+  .levels{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>✈️ Glide Slope: <span class="math"><i>y</i> = <i>mx</i> + <i>b</i></span></h1>
+  <span class="board" id="hLevel">Gate open</span>
+  <button class="hbtn" id="menuBtn" hidden>Levels</button>
+</header>
+<main id="main">
+  <section id="menuView">
+    <div class="hero">
+      <h2>Welcome aboard, pilot! ✈️</h2>
+      <p><strong>Your mission:</strong> land the plane with <span class="math"><i>y</i> = <i>mx</i> + <i>b</i></span>.</p>
+      <p>The plane always starts on the y-axis, so its starting altitude is the <span class="key">y-intercept</span>, <span class="math"><i>b</i></span>.</p>
+      <p>The <span class="key">slope</span>, <span class="math"><i>m</i></span>, is how steep the path is. A negative slope means the plane is coming down.</p>
+      <p>Land exactly on the green touchdown marker. Each level starts with a pre-flight briefing that walks through one full example. Finish a level to earn your wings!</p>
+      <p class="wingsrow" id="wingsRow"></p>
+    </div>
+    <div class="levels" id="levelList"></div>
+  </section>
+  <section id="levelView" hidden>
+    <div class="strip"><span class="board" id="flt"></span><h2 id="lvTitle"></h2><span class="dots" id="dots" aria-hidden="true"></span><span class="count" id="count"></span><span class="streak" id="streak" aria-live="polite"></span></div>
+    <p class="intro" id="intro"></p>
+    <div class="gwrap"><svg class="graph" id="g" role="img"></svg></div>
+    <div class="brief" id="brief" hidden>
+      <div class="bhead">📋 PRE-FLIGHT BRIEFING<span>Watch one full example first.</span></div>
+      <ol id="bsteps" aria-live="polite"></ol>
+      <div class="bbtns"><button class="btn ghost" id="bBack">Back</button><span class="count" id="bCount"></span><button class="btn" id="bNext">Next step</button><button class="btn ghost" id="bGo">Skip to landings</button></div>
+    </div>
+    <div class="ctrl" id="ctrl">
+      <div class="eqin"><span class="math"><i>y</i> =</span>
+        <label class="gauge">Slope<input class="num" id="mIn" autocomplete="off" placeholder="m" aria-label="slope m"></label>
+        <span class="math"><i>x</i> +</span>
+        <label class="gauge">Start alt.<input class="num" id="bIn" autocomplete="off" placeholder="b" aria-label="y-intercept b"></label></div>
+      <div class="btns">
+        <button class="btn fly" id="flyBtn">Fly!</button>
+        <button class="btn ghost" id="hintBtn">Hint</button>
+        <button class="btn ghost" id="stairBtn" aria-pressed="false">Count rise/run</button>
+        <button class="btn ghost" id="showBtn"></button>
+        <button class="btn ghost" id="replayBtn">📋 Briefing</button>
+      </div>
+    </div>
+    <div class="now" id="now" aria-live="polite"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="box" id="howto" hidden></div>
+    <div class="box showme" id="showme" hidden></div>
+  </section>
+</main>
+<footer>Learning activity created by B.Estes assisted with AI, used with permission.</footer>
+</div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const MINUS='\u2212';
+const REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVGNS='http://www.w3.org/2000/svg';
+
+/* ---------- numbers ---------- */
+function toFrac(v){for(const d of [1,2,3,4,5,6,8]){const n=Math.round(v*d);if(Math.abs(n/d-v)<1e-9)return{n,d};}return null;}
+function numTxt(v){if(Math.abs(v)<1e-12)v=0;const f=toFrac(v);
+  if(!f){const r=Math.round(v*10)/10;return (r<0?MINUS:'')+Math.abs(r);}
+  const s=f.n<0?MINUS:'';const n=Math.abs(f.n);return f.d===1?s+n:s+n+'/'+f.d;}
+function numHTML(v){if(Math.abs(v)<1e-12)v=0;const f=toFrac(v);if(!f)return numTxt(v);
+  const s=f.n<0?MINUS:'';const n=Math.abs(f.n);return f.d===1?s+n:`${s}<span class="fr"><span>${n}</span><span>${f.d}</span></span>`;}
+function eqHTML(m,b){let s='<span class="math"><i>y</i> = ';
+  if(m===0)s+=numHTML(b);
+  else{s+=(m===1?'':m===-1?MINUS:numHTML(m))+'<i>x</i>';if(b>0)s+=' + '+numHTML(b);else if(b<0)s+=' '+MINUS+' '+numHTML(-b);}
+  return s+'</span>';}
+function parseNum(str){
+  let s=String(str||'').trim().replace(/[\u2212\u2013\u2014]/g,'-').replace(/\s+/g,'');
+  const pt=s.match(/^\(?0,(.+?)\)?$/);if(pt)s=pt[1];
+  if(s.startsWith('+'))s=s.slice(1);
+  if(!s)return null;
+  const fr=s.match(/^(-?)\(?(-?\d*\.?\d+)\/(-?\d*\.?\d+)\)?$/);
+  if(fr){const v=parseFloat(fr[2])/parseFloat(fr[3]);if(!isFinite(v))return null;return fr[1]?-v:v;}
+  if(/^-?\d*\.?\d+$/.test(s)){const v=parseFloat(s);
+    if(!toFrac(v)&&(s.split('.')[1]||'').length>=2)for(const d of [3,6]){const n=Math.round(v*d);if(Math.abs(n/d-v)<0.006)return n/d;}
+    return v;}
+  return null;
+}
+const near=(a,b)=>Math.abs(a-b)<1e-6;
+const P=(x,y)=>`(${numTxt(x)}, ${numTxt(y)})`;
+
+/* ---------- levels ---------- */
+const LEVELS=[
+ {name:'Read the Flight Path',desc:'Find m and b for each path.',mode:'read',
+  intro:'Find the <span class="key">slope</span> <i>m</i> and the <span class="key">y-intercept</span> <i>b</i> of the flight path, then press Check.',
+  items:[{m:1,b:1,kind:'climb'},{m:0,b:6,kind:'level'},{m:-1,b:8,kind:'descent'},{m:-2,b:10,kind:'descent'},{m:-3,b:9,kind:'descent'}]},
+ {name:'Choose the Slope',desc:'b is given. Pick m to land on the marker.',mode:'slope',
+  intro:'The plane starts at the marked altitude, so <i>b</i> is given. Choose the <span class="key">slope</span> <i>m</i> to land on the marker.',
+  items:[{b:8,mk:4},{b:9,mk:9},{b:6,mk:2},{b:10,mk:5},{b:8,mk:8}]},
+ {name:'Choose the Start',desc:'m is given. Pick b to land on the marker.',mode:'start',
+  intro:'The <span class="key">slope</span> <i>m</i> is given. Choose the starting altitude, the <span class="key">y-intercept</span> <i>b</i>, so the plane lands on the marker.',
+  items:[{m:-1,mk:7},{m:-2,mk:4},{m:-3,mk:3},{m:-1,mk:10},{m:-1/2,mk:16}]},
+ {name:'Full Approach',desc:'Choose both m and b. Fractions too!',mode:'both',
+  intro:'Start at the marked point and land on the marker. Choose both <i>m</i> and <i>b</i>. Type fractions like <b>-2/3</b>.',
+  items:[{b:6,mk:12},{b:8,mk:12},{b:4,mk:6},{b:9,mk:3},{b:5,mk:10}]}
+];
+const RANKS=['Student Pilot','Private Pilot','Commercial Pilot','Airline Captain'];
+const WINGS=(w,off)=>`<svg class="wing${off?' off':''}" width="${w}" height="${w*.5}" viewBox="0 0 80 40" aria-hidden="true"><path d="M40 12 C30 6 14 4 2 8 C10 10 14 12 18 14 C12 14 8 15 4 17 C14 19 22 19 28 18 C24 20 20 22 16 25 C26 26 32 24 36 21 Z" fill="#e8b10e" stroke="#7a5400" stroke-width="1.5"/><path d="M40 12 C50 6 66 4 78 8 C70 10 66 12 62 14 C68 14 72 15 76 17 C66 19 58 19 52 18 C56 20 60 22 64 25 C54 26 48 24 44 21 Z" fill="#e8b10e" stroke="#7a5400" stroke-width="1.5"/><circle cx="40" cy="18" r="8" fill="#163a63" stroke="#e8b10e" stroke-width="2.5"/><path d="M36 18 L44 18 M40 14 L40 22" stroke="#fff" stroke-width="2"/></svg>`;
+LEVELS[0].ex={m:-2,b:6,kind:'descent'};
+LEVELS[0].brief=[
+ {t:'Here’s a flight path. Your job: find its <span class="key">slope</span> <i>m</i> and <span class="key">y-intercept</span> <i>b</i>.',f:{path:1}},
+ {t:'<b>Find b.</b> Look where the path crosses the y-axis (x = 0). It crosses at <b>(0, 6)</b>, so <b>b = 6</b>.',f:{path:1,glowB:1}},
+ {t:'<b>Find m.</b> From (0, 6), slide down the path to another grid point, <b>(3, 0)</b>. Count right: <b class="runc">run = 3</b>. Count down: <b class="risec">rise = −6</b>.',f:{path:1,glowB:1,stair:1}},
+ {t:'Slope = rise ÷ run = −6 ÷ 3 = <b>−2</b>. The path goes down from left to right, so the slope is <b>negative</b>. That’s a descent!',f:{path:1,glowB:1,stair:1}},
+ {t:'<b>Answer:</b> <span class="math"><i>y</i> = −2<i>x</i> + 6</span>. You would type m = −2 and b = 6. Watch it fly!',f:{path:1,glowB:1,stair:1,fly:1}}];
+LEVELS[1].ex={b:6,mk:3,m:-2};
+LEVELS[1].brief=[
+ {t:'The plane starts at <b>(0, 6)</b>, so <b>b = 6</b> is filled in for you. It needs to land on the marker at <b>(3, 0)</b>.',f:{marker:1,start:1}},
+ {t:'Count from the start to the marker. Right: <b class="runc">run = 3</b>. Down: <b class="risec">rise = −6</b>.',f:{marker:1,start:1,stair:1}},
+ {t:'Slope m = rise ÷ run = −6 ÷ 3 = <b>−2</b>.',f:{marker:1,start:1,stair:1}},
+ {t:'Type <b>m = −2</b> and fly! <span class="math"><i>y</i> = −2<i>x</i> + 6</span> lands right on (3, 0).',f:{marker:1,start:1,stair:1,path:1,fly:1}}];
+LEVELS[2].ex={m:-2,mk:4,b:8};
+LEVELS[2].brief=[
+ {t:'The <span class="key">slope</span> is <b>−2</b>: for every 1 box right, the plane goes down 2. It must land on <b>(4, 0)</b>. What should the starting altitude <i>b</i> be?',f:{marker:1}},
+ {t:'<b>Work backward</b> from the marker: <b class="runc">1 left</b>, then <b class="risec">2 up</b>. Repeat until you reach the y-axis.',f:{marker:1,stair:1}},
+ {t:'The steps reach the y-axis at <b>(0, 8)</b>. So <b>b = 8</b>. Check: 4 steps × 2 up = 8.',f:{marker:1,stair:1,glowB:1}},
+ {t:'Type <b>b = 8</b> and fly! <span class="math"><i>y</i> = −2<i>x</i> + 8</span> lands right on (4, 0).',f:{marker:1,stair:1,glowB:1,path:1,fly:1}}];
+LEVELS[3].ex={b:4,mk:8,m:-1/2};
+LEVELS[3].brief=[
+ {t:'The start is marked at <b>(0, 4)</b>, so <b>b = 4</b>. The marker is at <b>(8, 0)</b>.',f:{marker:1,start:1}},
+ {t:'Count from the start to the marker. Right: <b class="runc">run = 8</b>. Down: <b class="risec">rise = −4</b>.',f:{marker:1,start:1,stair:1}},
+ {t:'Slope m = −4 ÷ 8 = −4/8. Simplify: <b>m = −1/2</b>.',f:{marker:1,start:1,stair:1}},
+ {t:'Type <b>m = −1/2</b> and <b>b = 4</b>, then fly! <span class="math"><i>y</i> = −½<i>x</i> + 4</span>.',f:{marker:1,start:1,stair:1,path:1,fly:1}}];
+LEVELS.forEach(L=>L.items.forEach(it=>{
+  if(L.mode==='slope'||L.mode==='both')it.m=-it.b/it.mk;
+  if(L.mode==='start')it.b=-it.m*it.mk;
+}));
+
+/* ---------- graph ---------- */
+const W=640,H=372,PL=34,PR=14,PT=12,PB=34,XMAX=20,YMAX=10;
+const X=x=>PL+x/XMAX*(W-PL-PR),Y=y=>H-PB-y/YMAX*(H-PB-PT);
+function el(tag,a,parent){const e=document.createElementNS(SVGNS,tag);for(const k in a){if(a[k]!==null&&a[k]!==undefined)e.setAttribute(k,a[k]);}if(parent)parent.appendChild(e);return e;}
+const svg=$('#g');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+(function(){
+  const defs=el('defs',{},svg);
+  const lg=el('linearGradient',{id:'sky',x1:0,y1:0,x2:0,y2:1},defs);
+  el('stop',{offset:0,'stop-color':'#bfe3fb'},lg);el('stop',{offset:1,'stop-color':'#f4fbff'},lg);
+  const cp=el('clipPath',{id:'plot'},defs);el('rect',{x:X(0),y:Y(YMAX),width:X(XMAX)-X(0),height:Y(0)-Y(YMAX)+8},cp);
+  el('rect',{x:X(0),y:Y(YMAX),width:X(XMAX)-X(0),height:Y(0)-Y(YMAX),fill:'url(#sky)'},svg);
+  const cl=el('g',{fill:'#fff',opacity:.85,class:'clouds'},svg);
+  [[4,8.6,1],[13,9.1,1.3],[17.5,7.4,.9]].forEach(([x,y,s])=>{el('ellipse',{cx:X(x),cy:Y(y),rx:26*s,ry:8*s},cl);el('ellipse',{cx:X(x)+10*s,cy:Y(y)-6*s,rx:14*s,ry:8*s},cl);});
+  const g=el('g',{},svg);
+  for(let x=1;x<=XMAX;x++)el('line',{x1:X(x),x2:X(x),y1:Y(0),y2:Y(YMAX),class:x%5?'grid':'grid5'},g);
+  for(let y=1;y<=YMAX;y++)el('line',{x1:X(0),x2:X(XMAX),y1:Y(y),y2:Y(y),class:y%5?'grid':'grid5'},g);
+  el('rect',{x:X(0),y:Y(0),width:X(XMAX)-X(0),height:12,fill:'#4a5160'},svg);
+  for(let x=.4;x<XMAX;x+=1)el('line',{x1:X(x),x2:X(x+.45),y1:Y(0)+6,y2:Y(0)+6,stroke:'#fff','stroke-width':2},svg);
+  el('line',{x1:X(0),x2:X(XMAX),y1:Y(0),y2:Y(0),class:'axis'},svg);
+  el('line',{x1:X(0),x2:X(0),y1:Y(0),y2:Y(YMAX),class:'axis'},svg);
+  for(let x=0;x<=XMAX;x+=2){const t=el('text',{x:X(x),y:Y(0)+28,class:'num','text-anchor':'middle'},svg);t.textContent=x;}
+  for(let y=1;y<=YMAX;y++){const t=el('text',{x:X(0)-6,y:Y(y)+5,class:'num','text-anchor':'end'},svg);t.textContent=y;}
+})();
+const Lmark=el('g',{},svg),Lpath=el('g',{'clip-path':'url(#plot)'},svg),Lstair=el('g',{},svg),Lres=el('g',{},svg),Lplane=el('g',{},svg);
+const plane=el('g',{},Lplane);
+(function(){const p=el('g',{transform:'translate(-18,-12)'},plane);
+  el('path',{d:'M2 13 L28 11 Q36 11 38 14 Q36 17 28 17 L2 16 Z',fill:'#f7f9fc',stroke:'#163a63','stroke-width':2},p);
+  el('path',{d:'M14 14 L22 14 L16 25 L12 25 Z',fill:'#163a63'},p);
+  el('path',{d:'M3 13 L8 13 L5 4 L1 4 Z',fill:'#c1121f',stroke:'#163a63','stroke-width':1.5},p);
+  el('circle',{cx:33,cy:13,r:1.6,fill:'#163a63'},p);})();
+function txt(layer,x,y,s,o={}){const t=el('text',{x,y,class:'lbl','text-anchor':o.anchor||'start',fill:o.fill||'#13233a'},layer);t.textContent=s;if(o.size)t.style.fontSize=o.size+'px';return t;}
+
+/* path geometry: from (0,b) to touchdown or edge of grid */
+function pathEnd(m,b){
+  if(b<=0)return{x:0,y:b,type:'ground'};
+  if(m<0){const xt=-b/m;if(xt<=XMAX+1e-9)return{x:xt,y:0,type:'land'};return{x:XMAX,y:m*XMAX+b,type:'long'};}
+  if(m===0)return{x:XMAX,y:b,type:'level'};
+  const xTop=(YMAX-b)/m;if(xTop<XMAX)return{x:xTop,y:YMAX,type:'climb'};return{x:XMAX,y:m*XMAX+b,type:'climb'};
+}
+
+/* ---------- state ---------- */
+const doneLv=LEVELS.map(()=>false);
+let li=-1,L=null,k=0,it=null,misses=0,hintUsed=false,busy=false,solved=false,stairOn=false,raf=null,briefing=false,bstep=0,streak=0;
+
+function placePlane(x,y,ang){plane.setAttribute('transform',`translate(${X(x)},${Y(y)}) rotate(${ang})`);plane.style.display='';}
+function angleOf(m){return Math.atan2(Y(m)-Y(0),X(1)-X(0))*180/Math.PI;}
+
+/* ---------- render ---------- */
+function renderMarks(o){
+  Lmark.replaceChildren();
+  o=o||{marker:L.mode!=='read',start:L.mode==='slope'||L.mode==='both'};
+  if(o.marker){
+    const mx=X(it.mk);
+    el('polygon',{points:`${mx-11},${Y(0)-1} ${mx+11},${Y(0)-1} ${mx},${Y(0)-17}`,fill:'#13804a',stroke:'#fff','stroke-width':2},Lmark);
+    el('line',{x1:mx,x2:mx,y1:Y(0)-1,y2:Y(0)+12,stroke:'#2fe07e','stroke-width':4},Lmark);
+    txt(Lmark,mx,Y(0)-23,`Touchdown ${P(it.mk,0)}`,{fill:'#0d6b3c',anchor:'middle'});
+  }
+  if(o.start){
+    el('circle',{cx:X(0),cy:Y(it.b),r:8,fill:'#f2a900',stroke:'#13233a','stroke-width':2.5},Lmark);
+    txt(Lmark,X(0)+14,Y(it.b)-10,`Start ${P(0,it.b)}`,{fill:'#7a5200'});
+  }
+}
+function drawPathLine(m,b,style){
+  const e=pathEnd(m,b);if(e.type==='ground')return;
+  const a={stroke:style==='given'?'#163a63':'#163a63','stroke-width':style==='given'?4:3,'stroke-linecap':'round'};
+  if(style==='preview'){a['stroke-dasharray']='10 7';a.opacity=.8;}
+  el('line',Object.assign({x1:X(0),y1:Y(b),x2:X(e.x),y2:Y(e.y)},a),Lpath);
+}
+function readInputs(){
+  const m=L.mode==='start'?it.m:parseNum($('#mIn').value);
+  const b=L.mode==='slope'?it.b:parseNum($('#bIn').value);
+  return{m,b,ok:m!==null&&b!==null};
+}
+function render(){
+  if(briefing){renderBrief();return;}
+  Lpath.replaceChildren();
+  if(L.mode==='read')drawPathLine(it.m,it.b,'given');
+  else if(!busy){const v=readInputs();if(v.ok&&v.b>0&&v.b<=YMAX)drawPathLine(v.m,v.b,'preview');}
+  drawStair();
+  if(!busy){
+    if(L.mode==='read')placePlane(0,it.b,angleOf(it.m));
+    else{const v=readInputs();const b0=L.mode==='slope'||L.mode==='both'?it.b:(v.ok&&v.b>0&&v.b<=YMAX?v.b:null);
+      if(b0!==null)placePlane(0,b0,v.ok?angleOf(v.m):0);else plane.style.display='none';}
+  }
+}
+function updateNow(){
+  const v=readInputs();
+  $('#now').innerHTML=v.ok?'Your path: '+eqHTML(v.m,v.b):(L.mode==='read'?'Type m and b for the path shown.':'Type '+(L.mode==='start'?'b':L.mode==='slope'?'m':'m and b')+'.');
+  render();
+}
+
+/* ---------- count rise/run ---------- */
+function stairPoints(){
+  if(L.mode==='read'){
+    const m=it.m,b=it.b,f=toFrac(m),d=f?f.d:1;
+    for(let n=4;n>=1;n--){const run=d*n,y=b+m*run;if(y>=0&&y<=YMAX&&run<=XMAX)return[[0,b],[run,y]];}
+    return[[0,b],[1,b+m]];
+  }
+  if(L.mode==='start'){const f=toFrac(it.m),d=f?f.d:1;return[[it.mk-d,-it.m*d],[it.mk,0],'back'];}
+  return[[0,it.b],[it.mk,0]];
+}
+function drawStair(){
+  Lstair.replaceChildren();const box=$('#howto');
+  if(!stairOn){box.hidden=true;return;}
+  const sp=stairPoints();let [A,B]=sp;const back=sp[2]==='back';
+  if(back){
+    const d=B[0]-A[0],r=A[1]-B[1];let x=it.mk,y=0,n=0;
+    while(x-d>=-1e-9&&y+r<=YMAX+1e-9){
+      el('line',{x1:X(x),y1:Y(y),x2:X(x-d),y2:Y(y),stroke:'#1d4ed8','stroke-width':3,'stroke-dasharray':'6 4'},Lstair);
+      el('line',{x1:X(x-d),y1:Y(y),x2:X(x-d),y2:Y(y+r),stroke:'#b33c08','stroke-width':3,'stroke-dasharray':'6 4'},Lstair);
+      x-=d;y+=r;n++;
+      el('circle',{cx:X(x),cy:Y(y),r:4,fill:'#fff',stroke:'#13233a','stroke-width':2},Lstair);
+      if(x<1e-9)break;
+    }
+    const box=$('#howto');box.hidden=false;
+    box.innerHTML=`<strong>How to work backward to b</strong><ol><li>The slope is <b>${numTxt(it.m)}</b>: for every <b class="runc">${d}</b> box${d>1?'es':''} right, the plane goes down <b class="risec">${numTxt(r)}</b>.</li>
+      <li>So from the marker ${P(it.mk,0)}, walk backward: <b class="runc">${d} left</b>, then <b class="risec">${numTxt(r)} up</b>. The dashed steps show this.</li>
+      <li>Follow the steps to the y-axis (x = 0). The height where they reach the y-axis is <i>b</i>.</li></ol>`;
+    return;
+  }
+  const run=B[0]-A[0],rise=B[1]-A[1],up=rise>=0;
+  const cnt=(x,y,s,fill,anchor)=>txt(Lstair,x,y,String(s),{fill,anchor:anchor||'middle',size:12});
+  el('line',{x1:X(A[0]),y1:Y(A[1]),x2:X(B[0]),y2:Y(A[1]),stroke:'#1d4ed8','stroke-width':3.5,'stroke-dasharray':'7 4'},Lstair);
+  if(run<=20)for(let i=1;i<=run;i++)cnt(X(A[0]+i-.5),up?Y(A[1])+16:Y(A[1])-6,i,'#1d4ed8');
+  txt(Lstair,(X(A[0])+X(B[0]))/2,up?Y(A[1])+33:Y(A[1])-22,'run '+run,{fill:'#1d4ed8',anchor:'middle'});
+  if(rise!==0){
+    el('line',{x1:X(B[0]),y1:Y(A[1]),x2:X(B[0]),y2:Y(B[1]),stroke:'#b33c08','stroke-width':3.5,'stroke-dasharray':'7 4'},Lstair);
+    const right=X(B[0])<W-80,an=right?'start':'end',dx=right?7:-7,ar=Math.abs(rise);
+    if(ar<=10&&Number.isInteger(ar))for(let i=1;i<=ar;i++)cnt(X(B[0])+dx,Y(A[1]+Math.sign(rise)*(i-.5))+5,i,'#b33c08',an);
+    txt(Lstair,X(B[0])+(right?20:-20),(Y(A[1])+Y(B[1]))/2+6,'rise '+numTxt(rise),{fill:'#b33c08',anchor:an});
+  }
+  [A,B].forEach(p=>el('circle',{cx:X(p[0]),cy:Y(p[1]),r:5,fill:'#fff',stroke:'#13233a','stroke-width':2},Lstair));
+  box.hidden=false;
+  const slope=`Slope = rise ÷ run = ${numTxt(rise)} ÷ ${run} = <b>${numTxt(rise/run)}</b>`;
+  if(L.mode==='read')box.innerHTML=`<strong>How to find the slope</strong><ol><li>Start where the path crosses the y-axis, <b>${P(...A)}</b>. That’s <i>b</i>.</li>
+    <li>Move to another grid point on the path, <b>${P(...B)}</b>.</li><li>Count right: <b class="runc">run = ${run}</b>. Count ${rise>0?'up':rise<0?'down':'up or down'}: <b class="risec">rise = ${numTxt(rise)}</b>${rise<0?' (down is negative)':rise===0?' (it’s flat)':''}.</li><li>${slope}</li></ol>`;
+  else if(back)box.innerHTML=`<strong>How to work backward to b</strong><ol><li>The slope is <b>${numTxt(it.m)}</b>: for every <b class="runc">${run}</b> box${run>1?'es':''} right, the plane goes down <b class="risec">${numTxt(-rise)}</b>.</li>
+    <li>So from the marker ${P(it.mk,0)}, walk backward: <b class="runc">${run} left</b> and <b class="risec">${numTxt(-rise)} up</b>.</li><li>Keep repeating until you reach the y-axis (x = 0). That height is <i>b</i>.</li></ol>`;
+  else box.innerHTML=`<strong>How to find the slope</strong><ol><li>Start at <b>${P(...A)}</b>. Land at the marker <b>${P(...B)}</b>.</li>
+    <li>Count right: <b class="runc">run = ${run}</b>.</li><li>Count down: <b class="risec">rise = ${numTxt(rise)}</b> (down is negative).</li><li>${slope}</li></ol>`;
+}
+
+/* ---------- feedback ---------- */
+function setFb(kind,html){const icon={good:'✓ ',bad:'✗ ',hint:'💡 ',info:''}[kind]||'';const f=$('#fb');f.className='fb '+kind;
+  const who={good:'🎧 TOWER',bad:'🎧 TOWER',hint:'📻 CO-PILOT',info:'🎧 TOWER'}[kind];
+  f.innerHTML=html?(who?`<span class="tower">${who}</span>`:'')+icon+html:'';
+  if(html){const r=f.getBoundingClientRect(),mr=$('#main').getBoundingClientRect();if(r.bottom>mr.bottom||r.top<mr.top)f.scrollIntoView({block:'nearest'});}}
+function updateShow(){const b=$('#showBtn');b.disabled=misses<2||solved||busy;
+  b.textContent=misses<2?`Show me (after ${2-misses} ${2-misses===1?'miss':'misses'})`:'Show me';}
+function lock(on){['#mIn','#bIn','#flyBtn','#hintBtn','#stairBtn','#showBtn','#replayBtn','#menuBtn'].forEach(s=>{const e=$(s);
+  if(on){e.dataset.was=e.disabled?'1':'';e.disabled=true;}else e.disabled=e.dataset.was==='1';});}
+function celebrate(){if(REDUCE)return;const box=$('#confetti');
+  for(let i=0;i<20;i++){const s=document.createElement('span');s.textContent=['✈️','⭐','🎉','☁️'][i%4];s.style.left=Math.random()*100+'%';s.style.animationDelay=(Math.random()*.4)+'s';box.appendChild(s);setTimeout(()=>s.remove(),2400);}}
+
+/* ---------- flying ---------- */
+function fly(m,b,onDone){
+  busy=true;lock(true);Lpath.replaceChildren();Lres.replaceChildren();
+  const e=pathEnd(m,b),ang=angleOf(m);
+  el('line',{x1:X(0),y1:Y(b),x2:X(0),y2:Y(b),stroke:'#163a63','stroke-width':3,'stroke-linecap':'round',id:'trail'},Lpath);
+  const trail=$('#trail');
+  const at=t=>{const x=e.x*t,y=b+(e.y-b)*t;placePlane(x,y,ang);trail.setAttribute('x2',X(x));trail.setAttribute('y2',Y(y));};
+  const end=()=>{busy=false;lock(false);onDone(e);};
+  if(e.type==='ground'){end();return;}
+  if(REDUCE){let s=0;const steps=6;const step=()=>{s++;at(s/steps);if(s<steps)setTimeout(step,160);else setTimeout(end,150);};at(0);setTimeout(step,160);return;}
+  const len=Math.hypot(X(e.x)-X(0),Y(e.y)-Y(b)),dur=Math.max(900,len*3.2);let t0=null;
+  const frame=ts=>{if(t0===null)t0=ts;const t=Math.min(1,(ts-t0)/dur);at(t);if(t<1)raf=requestAnimationFrame(frame);else{
+      if(e.type==='land'){placePlane(e.x,0,0);puff(e.x);}setTimeout(end,200);}};
+  raf=requestAnimationFrame(frame);
+}
+function puff(x){if(REDUCE)return;[-.3,0,.3].forEach((dx,i)=>{const c=el('circle',{cx:X(x+dx),cy:Y(0)-4,r:7,fill:'#e9edf2',class:'puff'},Lres);c.style.animationDelay=(i*.08)+'s';setTimeout(()=>c.remove(),1100);});}
+function markResult(x,ok){
+  Lres.replaceChildren();
+  if(ok)return;
+  const c='#c1121f';el('circle',{cx:X(x),cy:Y(0),r:9,fill:'#fff',stroke:c,'stroke-width':3},Lres);
+  const t=el('text',{x:X(x),y:Y(0)+5,'text-anchor':'middle','font-weight':'800','font-size':'14',fill:c},Lres);t.textContent='✗';
+  txt(Lres,X(x),Y(0)-34,`landed x = ${numTxt(x)}`,{fill:c,anchor:'middle'});
+}
+
+/* ---------- actions ---------- */
+function onFly(){
+  if(busy||solved)return;
+  const v=readInputs();
+  if(!v.ok){setFb('hint','Type a number in '+(L.mode==='both'?'both boxes':'the box')+' first. Fractions like -1/2 are OK.');return;}
+  if(L.mode==='read')return checkRead(v);
+  if(v.b>YMAX){miss('Your plane starts above the top of the grid. The highest altitude is 10.');return;}
+  if(v.b<=0){miss('Your plane starts on or below the ground. b has to be above 0 so the plane is in the air.');return;}
+  setFb('info','Flying…');
+  fly(v.m,v.b,e=>{
+    const startOk=L.mode!=='both'||near(v.b,it.b);
+    if(e.type==='land'&&near(e.x,it.mk)&&startOk){success();return;}
+    let msg;
+    if(!startOk){msg=`Your plane started at ${P(0,v.b)}, but the start is marked at ${P(0,it.b)}. The starting altitude is b.`;if(e.type==='land')markResult(e.x,false);}
+    else if(e.type==='level')msg='With a slope of 0, the plane flies level and never comes down. Use a negative slope to descend.';
+    else if(e.type==='climb')msg='A positive slope makes the plane climb! To come down, the slope has to be negative.';
+    else if(e.type==='long')msg=`Your plane was still in the air at the end of the runway. The marker is at x = ${it.mk}. ${L.mode==='start'?'Try a lower start (smaller b).':'Try a steeper slope.'}`;
+    else{markResult(e.x,false);
+      const short=e.x<it.mk;
+      msg=`Your plane landed at x = ${numTxt(e.x)}. The marker is at x = ${it.mk}. `+
+        (L.mode==='start'?(short?'Try a higher start (bigger b).':'Try a lower start (smaller b).'):(short?'Try a less steep slope.':'Try a steeper slope.'));}
+    miss(msg);
+  });
+}
+function miss(msg){misses++;hintUsed=false;streak=0;updateStreak();setFb('bad','Go around! '+msg);updateShow();}
+const PHRASES=['Butter landing! 🧈','Greaser! Right on the numbers.','Smooth as silk! ✨','Textbook approach!','Nailed it, Captain! 👨‍✈️'];
+function updateStreak(){$('#streak').textContent=streak>=2?`🔥 ${streak} smooth landings in a row`:'';}
+function updateDots(done){$('#dots').innerHTML=L.items.map((_,i)=>`<span class="${i<k||(i===k&&done)?'d':i===k?'c':''}">✈️</span>`).join('');}
+function success(){
+  solved=true;doneCheck();
+  const last=k===L.items.length-1;
+  if(misses===0)streak++;updateStreak();updateDots(true);
+  setFb('good',`<strong>${PHRASES[Math.floor(Math.random()*PHRASES.length)]}</strong> ${eqHTML(readInputs().m,readInputs().b)} touches down right on the marker. Cleared to taxi.<br><button class="btn" id="nextBtn">${last?'Finish level':'Next landing'}</button>`);
+  $('#nextBtn').addEventListener('click',next);$('#nextBtn').focus();
+  ['#flyBtn','#hintBtn','#showBtn'].forEach(s=>$(s).disabled=true);
+  celebrate();
+}
+function checkRead(v){
+  const okM=near(v.m,it.m),okB=near(v.b,it.b);
+  $('#mIn').classList.toggle('ok',okM);$('#mIn').classList.toggle('no',!okM);$('#bIn').classList.toggle('ok',okB);$('#bIn').classList.toggle('no',!okB);
+  const typeTxt={climb:'This is a <b>climb</b> (takeoff), so the slope is <b>positive</b>: the path goes up from left to right.',
+    level:'This is <b>level flight</b>, so the slope is <b>zero</b>: the path is flat.',
+    descent:'This is a <b>descent</b>, so the slope is <b>negative</b>: the path goes down from left to right.'}[it.kind];
+  if(okM&&okB){
+    solved=true;['#flyBtn','#hintBtn','#showBtn'].forEach(s=>$(s).disabled=true);
+    $('#mIn').readOnly=$('#bIn').readOnly=true;
+    setFb('info','Correct! Watch it fly…');
+    fly(it.m,it.b,()=>{
+      ['#flyBtn','#hintBtn','#showBtn'].forEach(s=>$(s).disabled=true);
+      const last=k===L.items.length-1;
+      if(misses===0)streak++;updateStreak();updateDots(true);
+      setFb('good',`<strong>Navigator skills! 🧭</strong> ${eqHTML(it.m,it.b)}. ${typeTxt}<br><button class="btn" id="nextBtn">${last?'Finish level':'Next path'}</button>`);
+      $('#nextBtn').addEventListener('click',next);$('#nextBtn').focus();
+    });
+    return;
+  }
+  misses++;hintUsed=false;streak=0;updateStreak();updateShow();
+  const parts=`Slope ${okM?'✓':'✗'}, y-intercept ${okB?'✓':'✗'}.`;
+  setFb('bad',`${parts} ${!okB?'b is where the path crosses the y-axis. ':''}${!okM?'For m, count rise ÷ run between two grid points on the path. Try “Count rise/run.”':''}`);
+}
+function doneCheck(){}
+function hint(){
+  if(busy||solved)return;
+  if(hintUsed){setFb('hint','You already used the hint for this try. Give it a try, then you can get another hint.');return;}
+  hintUsed=true;const v=readInputs();
+  let h='';
+  if(L.mode==='read'){
+    h=`Look where the path crosses the y-axis (x = 0). That height is b. Then pick two grid points on the path and count the boxes right (run) and ${it.m<0?'down':'up'} (rise).`;
+  }else if(L.mode==='slope'){
+    h=`From the start ${P(0,it.b)} to the marker ${P(it.mk,0)}: run = ${it.mk} (right), rise = ${MINUS}${it.b} (down). Slope = rise ÷ run.`;
+    if(v.ok){const xt=v.m<0?-it.b/v.m:null;
+      if(xt!==null)h=`With m = ${numTxt(v.m)}, your plane lands at x = ${numTxt(xt)}. `+h;
+      else h=`m = ${numTxt(v.m)} won’t bring the plane down. It needs a negative slope. `+h;}
+  }else if(L.mode==='start'){
+    const f=toFrac(it.m),d=f?f.d:1,r=-it.m*d;
+    h=`The slope is ${numTxt(it.m)}, so the plane drops ${numTxt(r)} for every ${d} box${d>1?'es':''} right. Work backward from the marker ${P(it.mk,0)}: go ${d} left and ${numTxt(r)} up, again and again, until you reach x = 0. That height is b.`;
+    if(v.ok&&v.b>0){const xt=-v.b/it.m;h=`With b = ${numTxt(v.b)}, your plane lands at x = ${numTxt(xt)}. `+h;}
+  }else{
+    h=`b is the starting altitude, so b = ${it.b}. For m, count from ${P(0,it.b)} to ${P(it.mk,0)}: rise = ${MINUS}${it.b}, run = ${it.mk}. Slope = rise ÷ run, then simplify.`;
+    if(v.ok&&!near(v.b,it.b))h=`You typed b = ${numTxt(v.b)}, but the start is marked at ${P(0,it.b)}. `+h;
+  }
+  setFb('hint',h);
+}
+function showMe(){
+  const box=$('#showme');box.hidden=false;let s=[];
+  if(L.mode==='read'){
+    s=[`The path crosses the y-axis at ${P(0,it.b)}, so b = ${numTxt(it.b)}.`,
+      it.m===0?'The path is flat. It never rises or falls, so m = 0.':`From ${P(0,it.b)}, move 1 box right: the path goes ${it.m>0?'up':'down'} ${numTxt(Math.abs(it.m))}. So m = ${numTxt(it.m)}.`,
+      `Answer: ${eqHTML(it.m,it.b)}`];
+  }else if(L.mode==='start'){
+    s=[`The slope is ${numTxt(it.m)}. To land at x = ${it.mk}, the plane drops ${numTxt(-it.m)} for each of the ${it.mk} boxes.`,
+      `Total drop = ${numTxt(-it.m)} × ${it.mk} = ${numTxt(it.b)}. So the plane must start at altitude ${numTxt(it.b)}.`,
+      `b = ${numTxt(it.b)}. Answer: ${eqHTML(it.m,it.b)}`];
+  }else{
+    s=[`The plane starts at ${P(0,it.b)}, so b = ${it.b}.`,
+      `From ${P(0,it.b)} to the marker ${P(it.mk,0)}: rise = ${MINUS}${it.b} (down), run = ${it.mk}.`,
+      `Slope m = ${MINUS}${it.b} ÷ ${it.mk} = ${numTxt(it.m)}.`,
+      `Answer: ${eqHTML(it.m,it.b)}`];
+  }
+  box.innerHTML=`<strong>Worked solution</strong><ol>${s.map(x=>`<li>${x}</li>`).join('')}</ol><p>Type it in and ${L.mode==='read'?'check':'fly'}!</p>`;
+  box.scrollIntoView({block:'nearest'});
+}
+function next(){
+  if(k<L.items.length-1){k++;startItem();}
+  else{doneLv[li]=true;
+    const last=li===LEVELS.length-1;
+    setFb('good',`<span class="badge">${WINGS(56)} ${RANKS[li]} wings earned!</span><br>You finished all ${L.items.length} ${L.mode==='read'?'paths':'landings'}. ✓<br><button class="btn" id="nextLvl">${last?'Back to the gate':'Next level'}</button>`);
+    $('#nextLvl').addEventListener('click',()=>last?showMenu():startLevel(li+1));$('#nextLvl').focus();celebrate();}
+}
+
+/* ---------- briefing ---------- */
+function startBrief(){
+  if(raf)cancelAnimationFrame(raf);busy=false;briefing=true;bstep=0;it=L.ex;
+  $('#brief').hidden=false;$('#ctrl').hidden=true;$('#now').hidden=true;$('#howto').hidden=true;$('#showme').hidden=true;
+  $('#fb').className='fb';$('#fb').innerHTML='';
+  $('#count').textContent='Briefing';$('#dots').innerHTML='';
+  svg.setAttribute('aria-label','Briefing example graph.');
+  renderBrief();$('#bNext').focus({preventScroll:true});
+}
+function renderBrief(){
+  const f=L.brief[bstep].f;
+  if(raf)cancelAnimationFrame(raf);busy=false;
+  Lpath.replaceChildren();Lres.replaceChildren();
+  renderMarks({marker:!!f.marker,start:!!f.start});
+  if(f.path&&!f.fly)drawPathLine(it.m,it.b,'given');
+  if(f.glowB){
+    el('circle',{cx:X(0),cy:Y(it.b),r:15,fill:'#f2a900',opacity:.35},Lmark);
+    el('circle',{cx:X(0),cy:Y(it.b),r:7,fill:'#f2a900',stroke:'#13233a','stroke-width':2.5},Lmark);
+    txt(Lmark,X(0)+16,Y(it.b)+24,`b = ${numTxt(it.b)}`,{fill:'#7a4b00'});
+  }
+  stairOn=!!f.stair;drawStair();$('#howto').hidden=true;
+  const showPlane=f.start||f.glowB||L.mode==='read';
+  if(showPlane)placePlane(0,it.b,angleOf(it.m));else plane.style.display='none';
+  $('#bsteps').innerHTML=L.brief.map((s,i)=>`<li class="${i===bstep?'cur':''}"${i>bstep?' hidden':''}>${s.t}</li>`).join('');
+  $('#bCount').textContent=`Step ${bstep+1} of ${L.brief.length}`;
+  $('#bBack').disabled=bstep===0;$('#bNext').disabled=bstep===L.brief.length-1;
+  const lastStep=bstep===L.brief.length-1;
+  $('#bGo').textContent=lastStep?'Start landings ✈️':'Skip to landings';$('#bGo').className='btn '+(lastStep?'fly':'ghost');
+  if(f.fly){busy=true;fly(it.m,it.b,()=>{busy=false;$('#bBack').disabled=false;$('#bNext').disabled=true;$('#bGo').disabled=false;$('#bGo').focus();});
+    ['#bBack','#bNext','#bGo'].forEach(s=>$(s).disabled=true);}
+}
+function endBrief(){
+  if(raf)cancelAnimationFrame(raf);briefing=false;busy=false;
+  $('#brief').hidden=true;$('#ctrl').hidden=false;$('#now').hidden=false;
+  startItem();
+}
+$('#bNext').addEventListener('click',()=>{if(busy)return;if(bstep<L.brief.length-1){bstep++;renderBrief();}});
+$('#bBack').addEventListener('click',()=>{if(busy)return;if(bstep>0){bstep--;renderBrief();}});
+$('#bGo').addEventListener('click',()=>{if(busy&&raf)cancelAnimationFrame(raf);endBrief();});
+$('#replayBtn').addEventListener('click',()=>{if(busy)return;startBrief();});
+
+/* ---------- screens ---------- */
+function startItem(){
+  if(raf)cancelAnimationFrame(raf);
+  it=L.items[k];misses=0;hintUsed=false;busy=false;solved=false;stairOn=false;
+  $('#stairBtn').setAttribute('aria-pressed','false');
+  const mI=$('#mIn'),bI=$('#bIn');
+  [mI,bI].forEach(i=>{i.value='';i.readOnly=false;i.classList.remove('ok','no');i.disabled=false;});
+  if(L.mode==='slope'){bI.value=numTxt(it.b);bI.readOnly=true;}
+  if(L.mode==='start'){mI.value=numTxt(it.m);mI.readOnly=true;}
+  $('#flyBtn').textContent=L.mode==='read'?'Check':'Fly!';
+  ['#flyBtn','#hintBtn','#stairBtn'].forEach(s=>$(s).disabled=false);
+  $('#count').textContent=`${L.mode==='read'?'Path':'Landing'} ${k+1} of ${L.items.length}`;updateDots(false);
+  $('#fb').className='fb';$('#fb').innerHTML='';$('#showme').hidden=true;$('#howto').hidden=true;
+  Lres.replaceChildren();renderMarks();updateNow();updateShow();
+  svg.setAttribute('aria-label',L.mode==='read'?'Flight path graph. Find the slope and y-intercept.':
+    `Approach graph. ${L.mode!=='start'?'Start at '+P(0,it.b)+'. ':''}Touchdown marker at ${P(it.mk,0)}.`);
+  const f=L.mode==='start'?bI:mI;f.focus({preventScroll:true});
+}
+function startLevel(i){
+  li=i;L=LEVELS[i];k=0;
+  $('#menuView').hidden=true;$('#levelView').hidden=false;$('#menuBtn').hidden=false;
+  $('#lvTitle').textContent=`Level ${i+1}: ${L.name}`;$('#intro').innerHTML=L.intro;$('#hLevel').textContent=`FLT GS-10${i+1} · On time`;
+  $('#flt').textContent=`FLT GS-10${i+1}`;streak=0;updateStreak();
+  startBrief();$('#main').scrollTop=0;
+}
+function showMenu(){
+  if(raf)cancelAnimationFrame(raf);busy=false;li=-1;
+  $('#menuView').hidden=false;$('#levelView').hidden=true;$('#menuBtn').hidden=true;briefing=false;
+  const list=$('#levelList');list.innerHTML='';
+  LEVELS.forEach((lv,i)=>{const b=document.createElement('button');b.className='lvcard'+(doneLv[i]?' done':'');
+    b.innerHTML=`<span class="lvnum">${doneLv[i]?WINGS(30):'✈️'}</span><span class="pmain"><span class="pflt">GS-10${i+1} · GATE ${i+1}</span><strong>${lv.name}</strong><small>${lv.desc}</small>
+      <span class="rank">${doneLv[i]?'✓ '+RANKS[i]+' wings earned':'Earn: '+RANKS[i]+' wings'}</span></span><span class="stub">LEVEL<b>${i+1}</b>${doneLv[i]?'DONE ✓':'BOARD'}</span>`;
+    b.setAttribute('aria-label',`Level ${i+1}: ${lv.name}. ${lv.desc}${doneLv[i]?' Completed.':''}`);
+    b.addEventListener('click',()=>startLevel(i));list.appendChild(b);});
+  $('#wingsRow').innerHTML='Your wings: '+LEVELS.map((_,i)=>WINGS(40,!doneLv[i])).join(' ')+` <span>(${doneLv.filter(Boolean).length} of 4)</span>`;
+  $('#hLevel').textContent='Gate open';
+  $('#main').scrollTop=0;
+}
+['#mIn','#bIn'].forEach(s=>{$(s).addEventListener('input',updateNow);$(s).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();onFly();}});});
+$('#flyBtn').addEventListener('click',onFly);$('#hintBtn').addEventListener('click',hint);$('#showBtn').addEventListener('click',showMe);
+$('#stairBtn').addEventListener('click',()=>{stairOn=!stairOn;$('#stairBtn').setAttribute('aria-pressed',stairOn);drawStair();
+  if(stairOn)$('#howto').scrollIntoView({block:'nearest'});});
+$('#menuBtn').addEventListener('click',showMenu);
+window.__GS={get it(){return it;},get L(){return L;}};
+showMenu();
+})();
+</script>
+</body>
+</html>
